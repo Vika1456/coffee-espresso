@@ -1,8 +1,16 @@
 ﻿import sys
 import sqlite3
-from PyQt6 import QtWidgets, uic
+import os
+from PyQt6 import QtWidgets
+from ui_main_form import Ui_MainWindow
 from ui_add_edit_form import Ui_AddEditCoffeeForm
 
+if getattr(sys, 'frozen', False):
+    BASE_DIR = os.path.dirname(sys.executable)
+else:
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+DB_PATH = os.path.join(BASE_DIR, 'data', 'coffee.sqlite')
 
 class AddEditForm(QtWidgets.QDialog, Ui_AddEditCoffeeForm):
     def __init__(self, parent=None, coffee_id=None):
@@ -16,7 +24,7 @@ class AddEditForm(QtWidgets.QDialog, Ui_AddEditCoffeeForm):
         self.btnSave.clicked.connect(self.save_data)
 
     def load_data(self):
-        conn = sqlite3.connect('coffee.sqlite')
+        conn = sqlite3.connect(DB_PATH)
         cursor = conn.cursor()
         cursor.execute('SELECT * FROM coffee WHERE id = ?', (self.coffee_id,))
         row = cursor.fetchone()
@@ -49,7 +57,7 @@ class AddEditForm(QtWidgets.QDialog, Ui_AddEditCoffeeForm):
             QtWidgets.QMessageBox.warning(self, "Ошибка", "Цена и объем должны быть числами!")
             return
 
-        conn = sqlite3.connect('coffee.sqlite')
+        conn = sqlite3.connect(DB_PATH)
         cursor = conn.cursor()
 
         if self.coffee_id is None:
@@ -65,11 +73,11 @@ class AddEditForm(QtWidgets.QDialog, Ui_AddEditCoffeeForm):
         self.accept()
 
 
-class CoffeeApp(QtWidgets.QMainWindow):
+class CoffeeApp(QtWidgets.QMainWindow, Ui_MainWindow):
     def __init__(self):
         super().__init__()
-        uic.loadUi('main.ui', self)
-        self.conn = sqlite3.connect('coffee.sqlite')
+        self.setupUi(self)
+        self.conn = sqlite3.connect(DB_PATH)
         self.cursor = self.conn.cursor()
         self.load_coffee_names()
         self.comboBoxCoffee.currentIndexChanged.connect(self.show_coffee_info)
